@@ -1,0 +1,6 @@
+{
+  "name": "TOPIK 韓檢模擬考場",
+  "description": "韓國語能力試驗（TOPIK I / II）線上模擬測驗與詳解系統，支援自由選擇等級、題數、練習/模擬考模式，並提供逐題翻譯、文法解析與錯題複習。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

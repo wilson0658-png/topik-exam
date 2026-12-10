@@ -1,0 +1,57 @@
+export type TopikLevel = 'TOPIK_1' | 'TOPIK_2_MID' | 'TOPIK_2_HIGH' | 'MIXED';
+
+export type QuestionCategory = 'vocab_grammar' | 'reading' | 'dialogue';
+
+export type ExamMode = 'practice' | 'simulation';
+
+export interface VocabOrGrammarItem {
+  term: string;
+  meaning: string;
+  note?: string;
+}
+
+export interface OptionAnalysis {
+  optionIndex: number; // 0 to 3
+  analysis: string;
+}
+
+export interface TopikQuestion {
+  id: string;
+  level: Exclude<TopikLevel, 'MIXED'>;
+  gradeLabel: string; // e.g., '1級', '2級', '3級', '4級', '5級', '6級'
+  category: QuestionCategory;
+  questionTypeLabel: string; // e.g., '填入適當語詞', '語法置換', '閱讀主旨', '對話回應'
+  instruction: string; // e.g., '다음 (   )에 들어갈 가장 알맞은 것을 고르십시오.'
+  passage?: string; // Optional reading passage or dialogue context
+  prompt: string; // Question stem in Korean
+  options: [string, string, string, string];
+  correctIndex: number; // 0-3
+  explanation: {
+    translation: string; // Chinese translation of passage & prompt
+    optionTranslations: [string, string, string, string];
+    summary: string; // Detailed core explanation
+    keyPoints: VocabOrGrammarItem[]; // Key grammar & vocabulary
+    distractorNotes: string[]; // Why other options are wrong (aligned 0..3)
+  };
+}
+
+export interface ExamConfig {
+  level: TopikLevel;
+  category: QuestionCategory | 'ALL';
+  questionCount: number;
+  mode: ExamMode;
+}
+
+export interface ExamAttempt {
+  id: string;
+  createdAt: string;
+  config: ExamConfig;
+  questionIds: string[];
+  answers: Record<string, number>; // questionId -> selectedIndex
+  elapsedSeconds: number;
+  score: number;
+  totalQuestions: number;
+  correctCount: number;
+}
+
+export type AppView = 'setup' | 'exam' | 'result' | 'mistakes' | 'guide';
