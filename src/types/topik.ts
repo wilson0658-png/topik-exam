@@ -4,6 +4,8 @@ export type QuestionCategory = 'vocab_grammar' | 'reading' | 'dialogue';
 
 export type ExamMode = 'practice' | 'simulation';
 
+export type QuestionSource = 'bank' | 'ai';
+
 export interface VocabOrGrammarItem {
   term: string;
   meaning: string;
@@ -40,6 +42,8 @@ export interface ExamConfig {
   category: QuestionCategory | 'ALL';
   questionCount: number;
   mode: ExamMode;
+  source?: QuestionSource;
+  aiTopic?: string;
 }
 
 export interface ExamAttempt {

@@ -1,9 +1,11 @@
-import { ExamAttempt } from '../types/topik';
+import { ExamAttempt, TopikQuestion } from '../types/topik';
 
 const STORAGE_KEYS = {
   HISTORY: 'topik_exam_history_v1',
   MISTAKES: 'topik_mistake_ids_v1',
   BOOKMARKS: 'topik_bookmark_ids_v1',
+  GEMINI_API_KEY: 'topik_gemini_api_key_v1',
+  CUSTOM_QUESTIONS: 'topik_custom_questions_v1',
 };
 
 export function loadExamHistory(): ExamAttempt[] {
@@ -90,4 +92,61 @@ export function toggleBookmarkId(id: string): string[] {
     // Ignore
   }
   return updated;
+}
+
+export function loadGeminiApiKey(): string {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.GEMINI_API_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveGeminiApiKey(key: string): void {
+  try {
+    const trimmed = key.trim();
+    if (trimmed) {
+      localStorage.setItem(STORAGE_KEYS.GEMINI_API_KEY, trimmed);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.GEMINI_API_KEY);
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+export function clearGeminiApiKey(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEYS.GEMINI_API_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+export function loadCustomQuestions(): TopikQuestion[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.CUSTOM_QUESTIONS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomQuestions(
+  newQuestions: TopikQuestion[]
+): TopikQuestion[] {
+  const existing = loadCustomQuestions();
+  const incomingIds = new Set(newQuestions.map((q) => q.id));
+  const merged = [
+    ...newQuestions,
+    ...existing.filter((q) => !incomingIds.has(q.id)),
+  ].slice(0, 200);
+  try {
+    localStorage.setItem(STORAGE_KEYS.CUSTOM_QUESTIONS, JSON.stringify(merged));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return merged;
 }

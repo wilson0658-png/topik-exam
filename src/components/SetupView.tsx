@@ -1,5 +1,21 @@
-import { Clock, BookCheck, Sparkles, ArrowRight, History, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import {
+  Clock,
+  BookCheck,
+  Sparkles,
+  ArrowRight,
+  History,
+  Trash2,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Loader2,
+  Database,
+  Wand2,
+  AlertCircle,
+} from 'lucide-react';
+import {
+  ALL_QUESTIONS,
   CATEGORY_LABELS,
   LEVEL_METADATA,
   getFilteredQuestions,
@@ -9,6 +25,7 @@ import {
   ExamConfig,
   ExamMode,
   QuestionCategory,
+  QuestionSource,
   TopikLevel,
 } from '../types/topik';
 
@@ -19,9 +36,15 @@ interface SetupViewProps {
   history: ExamAttempt[];
   onInspectAttempt: (attempt: ExamAttempt) => void;
   onClearHistory: () => void;
+  apiKey: string;
+  onChangeApiKey: (nextKey: string) => void;
+  onClearApiKey: () => void;
+  isGenerating: boolean;
+  aiError: string | null;
 }
 
-const QUESTION_COUNTS = [5, 10, 15, 20];
+const BANK_QUESTION_COUNTS = [5, 10, 15, 20];
+const AI_QUESTION_COUNTS = [3, 5, 8, 10];
 
 export function SetupView({
   config,
@@ -30,14 +53,53 @@ export function SetupView({
   history,
   onInspectAttempt,
   onClearHistory,
+  apiKey,
+  onChangeApiKey,
+  onClearApiKey,
+  isGenerating,
+  aiError,
 }: SetupViewProps) {
+  const [showKey, setShowKey] = useState(false);
+
+  const source: QuestionSource = config.source ?? 'bank';
+  const isAiMode = source === 'ai';
+
   const availablePool = getFilteredQuestions(config.level, config.category);
   const availableCount = availablePool.length;
-  const effectiveCount = Math.min(config.questionCount, availableCount);
+  const effectiveCount = isAiMode
+    ? config.questionCount
+    : Math.min(config.questionCount, availableCount);
   const selectedLevelInfo =
     LEVEL_METADATA.find((l) => l.id === config.level) ?? LEVEL_METADATA[0];
 
+  const handleSourceChange = (nextSource: QuestionSource) => {
+    if (nextSource === source) return;
+    if (nextSource === 'ai') {
+      onChangeConfig({
+        ...config,
+        source: 'ai',
+        questionCount: AI_QUESTION_COUNTS.includes(config.questionCount)
+          ? config.questionCount
+          : 5,
+      });
+    } else {
+      const poolSize = getFilteredQuestions(config.level, config.category).length;
+      const fallbackCount = BANK_QUESTION_COUNTS.includes(config.questionCount)
+        ? Math.min(config.questionCount, poolSize)
+        : Math.min(10, poolSize);
+      onChangeConfig({
+        ...config,
+        source: 'bank',
+        questionCount: Math.max(5, fallbackCount),
+      });
+    }
+  };
+
   const handleLevelChange = (level: TopikLevel) => {
+    if (isAiMode) {
+      onChangeConfig({ ...config, level });
+      return;
+    }
     const poolSize = getFilteredQuestions(level, config.category).length;
     onChangeConfig({
       ...config,
@@ -47,6 +109,10 @@ export function SetupView({
   };
 
   const handleCategoryChange = (category: QuestionCategory | 'ALL') => {
+    if (isAiMode) {
+      onChangeConfig({ ...config, category });
+      return;
+    }
     const poolSize = getFilteredQuestions(config.level, category).length;
     onChangeConfig({
       ...config,
@@ -59,6 +125,11 @@ export function SetupView({
   const handleModeChange = (mode: ExamMode) => {
     onChangeConfig({ ...config, mode });
   };
+
+  const countOptions = isAiMode ? AI_QUESTION_COUNTS : BANK_QUESTION_COUNTS;
+  const canStart = isAiMode
+    ? apiKey.trim().length > 0 && !isGenerating
+    : effectiveCount > 0;
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-10">
@@ -79,6 +150,171 @@ export function SetupView({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Config Controls */}
         <div className="lg:col-span-7 space-y-8">
+          {/* Step 0: Question Source */}
+          <section className="space-y-3">
+            <h2 className="text-base font-semibold text-slate-900">
+              00. 選擇出題來源
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleSourceChange('bank')}
+                disabled={isGenerating}
+                className={`text-left p-4 rounded-xl border transition-all cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
+                  !isAiMode
+                    ? 'bg-white border-[#1E3A8A] ring-1 ring-[#1E3A8A] shadow-sm'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Database
+                      className={`w-4 h-4 ${
+                        !isAiMode ? 'text-[#1E3A8A]' : 'text-slate-500'
+                      }`}
+                    />
+                    <span className="text-sm font-bold text-slate-900">
+                      內建精選題庫
+                    </span>
+                  </div>
+                  <span className="text-xs font-medium text-slate-500 tabular-nums">
+                    {ALL_QUESTIONS.length} 題
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                  免 API Key、即時開考，由人工精編 1–6 級題目與完整詳解。
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSourceChange('ai')}
+                disabled={isGenerating}
+                className={`text-left p-4 rounded-xl border transition-all cursor-pointer disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
+                  isAiMode
+                    ? 'bg-white border-[#1E3A8A] ring-1 ring-[#1E3A8A] shadow-sm'
+                    : 'bg-white border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Wand2
+                      className={`w-4 h-4 ${
+                        isAiMode ? 'text-[#1E3A8A]' : 'text-slate-500'
+                      }`}
+                    />
+                    <span className="text-sm font-bold text-slate-900">
+                      AI 即時出題
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
+                    Gemini
+                  </span>
+                </div>
+                <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                  填入自己的 Gemini API Key，依指定等級與主題即時生成新題。
+                </p>
+              </button>
+            </div>
+
+            {isAiMode && (
+              <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="gemini-api-key"
+                      className="text-xs font-semibold text-slate-800 inline-flex items-center gap-1.5"
+                    >
+                      <KeyRound className="w-3.5 h-3.5 text-[#1E3A8A]" />
+                      <span>Gemini API Key</span>
+                    </label>
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                        apiKey.trim()
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
+                    >
+                      {apiKey.trim() ? '已儲存在本機瀏覽器' : '請先填入 API Key'}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="relative flex-1">
+                      <input
+                        id="gemini-api-key"
+                        type={showKey ? 'text' : 'password'}
+                        value={apiKey}
+                        onChange={(e) => onChangeApiKey(e.target.value)}
+                        placeholder="貼上您的 Gemini API Key（例如 AIza...）"
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="w-full rounded-lg border border-slate-300 bg-slate-50/50 px-3 py-2 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#1E3A8A] focus:outline-none focus:ring-1 focus:ring-[#1E3A8A]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowKey((prev) => !prev)}
+                        aria-label={showKey ? '隱藏 API Key' : '顯示 API Key'}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                      >
+                        {showKey ? (
+                          <EyeOff className="w-4 h-4" />
+                        ) : (
+                          <Eye className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                    {apiKey.trim() && (
+                      <button
+                        type="button"
+                        onClick={onClearApiKey}
+                        className="px-3 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:text-rose-600 hover:border-rose-200 cursor-pointer shrink-0"
+                      >
+                        清除
+                      </button>
+                    )}
+                  </div>
+
+                  <p className="text-xs text-slate-500 leading-relaxed">
+                    您的金鑰僅儲存在目前裝置的瀏覽器{' '}
+                    <code className="text-[11px] bg-slate-100 px-1 py-0.5 rounded">
+                      localStorage
+                    </code>
+                    ，直接連線至 Google Gemini API（不會傳送至其他伺服器）。可至{' '}
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[#1E3A8A] underline hover:text-[#1E40AF]"
+                    >
+                      Google AI Studio
+                    </a>{' '}
+                    免費申請。
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-slate-100">
+                  <label
+                    htmlFor="ai-topic-input"
+                    className="block text-xs font-semibold text-slate-800"
+                  >
+                    指定出題主題或考點（選填）
+                  </label>
+                  <input
+                    id="ai-topic-input"
+                    type="text"
+                    value={config.aiTopic ?? ''}
+                    onChange={(e) =>
+                      onChangeConfig({ ...config, aiTopic: e.target.value })
+                    }
+                    placeholder="例：機場與飯店旅遊對話、職場敬語、被動與使動、環境新聞閱讀..."
+                    className="w-full rounded-lg border border-slate-300 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-[#1E3A8A] focus:outline-none focus:ring-1 focus:ring-[#1E3A8A]"
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+
           {/* Step 1: Level Selection */}
           <section className="space-y-3">
             <div className="flex items-baseline justify-between">
@@ -86,7 +322,9 @@ export function SetupView({
                 01. 選擇考試等級
               </h2>
               <span className="text-xs text-slate-500">
-                題庫共收錄 60 道精選試題
+                {isAiMode
+                  ? 'AI 將依選定等級命題'
+                  : `題庫共收錄 ${ALL_QUESTIONS.length} 道精選試題`}
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -113,7 +351,9 @@ export function SetupView({
                         {lvl.title}
                       </span>
                       <span className="text-xs font-medium text-slate-500 tabular-nums">
-                        {lvl.gradeRange} · {count} 題
+                        {isAiMode
+                          ? lvl.gradeRange
+                          : `${lvl.gradeRange} · ${count} 題`}
                       </span>
                     </div>
                     <p className="mt-1 text-xs font-medium text-slate-700">
@@ -143,14 +383,16 @@ export function SetupView({
                       key={cat}
                       type="button"
                       onClick={() => handleCategoryChange(cat)}
-                      disabled={count === 0}
+                      disabled={!isAiMode && count === 0}
                       className={`px-3 py-2.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
                         active
                           ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                       }`}
                     >
-                      {CATEGORY_LABELS[cat]} ({count})
+                      {isAiMode
+                        ? CATEGORY_LABELS[cat]
+                        : `${CATEGORY_LABELS[cat]} (${count})`}
                     </button>
                   );
                 }
@@ -165,12 +407,14 @@ export function SetupView({
                 03. 選擇測驗題數
               </h2>
               <span className="text-xs text-slate-500 tabular-nums">
-                目前條件可用題數：{availableCount} 題
+                {isAiMode
+                  ? '建議單次 3–5 題（生成速度最快）'
+                  : `目前條件可用題數：${availableCount} 題`}
               </span>
             </div>
             <div className="grid grid-cols-4 gap-2.5">
-              {QUESTION_COUNTS.map((cnt) => {
-                const isEnough = availableCount >= cnt;
+              {countOptions.map((cnt) => {
+                const isEnough = isAiMode ? true : availableCount >= cnt;
                 const active = config.questionCount === cnt;
                 return (
                   <button
@@ -192,7 +436,7 @@ export function SetupView({
                 );
               })}
             </div>
-            {availableCount < 10 && availableCount > 0 && (
+            {!isAiMode && availableCount < 10 && availableCount > 0 && (
               <p className="text-xs text-slate-500">
                 提示：單一細項題型題數較少，系統將自動抽取該篩選條件下所有可用試題（共{' '}
                 {availableCount} 題），或選擇「全部題型」進行 10–20 題完整練習。
@@ -278,6 +522,12 @@ export function SetupView({
 
             <dl className="divide-y divide-slate-100 border-t border-b border-slate-100 text-sm">
               <div className="py-3 flex items-center justify-between gap-4">
+                <dt className="text-slate-500">出題來源</dt>
+                <dd className="font-semibold text-slate-900">
+                  {isAiMode ? 'Gemini AI 即時命題' : '內建精選題庫'}
+                </dd>
+              </div>
+              <div className="py-3 flex items-center justify-between gap-4">
                 <dt className="text-slate-500">測驗題型</dt>
                 <dd className="font-semibold text-slate-900">
                   {CATEGORY_LABELS[config.category]}
@@ -286,7 +536,7 @@ export function SetupView({
               <div className="py-3 flex items-center justify-between gap-4">
                 <dt className="text-slate-500">出題數量</dt>
                 <dd className="font-semibold text-slate-900 tabular-nums">
-                  {effectiveCount} 題（隨機抽題）
+                  {effectiveCount} 題（{isAiMode ? '即時生成' : '隨機抽題'}）
                 </dd>
               </div>
               <div className="py-3 flex items-center justify-between gap-4">
@@ -305,20 +555,46 @@ export function SetupView({
               </div>
             </dl>
 
+            {isAiMode && aiError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-3 flex items-start gap-2.5 text-xs text-rose-700 leading-relaxed">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{aiError}</span>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={onStartExam}
-              disabled={effectiveCount === 0}
-              className="w-full py-3.5 px-5 rounded-lg bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1E40AF] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
+              disabled={!canStart}
+              className="w-full py-3.5 px-5 rounded-lg bg-[#1E3A8A] text-white font-semibold text-sm hover:bg-[#1E40AF] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A]"
             >
-              <span>開始本次測驗（{effectiveCount} 題）</span>
-              <ArrowRight className="w-4 h-4" />
+              {isGenerating ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>AI 正在命題與編寫詳解中...</span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    {isAiMode
+                      ? `AI 生成並開始測驗（${effectiveCount} 題）`
+                      : `開始本次測驗（${effectiveCount} 題）`}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
+
+            {isAiMode && !apiKey.trim() && (
+              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2">
+                請先在左側「Gemini API Key」欄位填入您的金鑰，即可啟動 AI 即時出題。
+              </p>
+            )}
 
             <div className="flex items-start gap-2.5 text-xs text-slate-500 leading-relaxed">
               <BookCheck className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
               <span>
-                系統將自動把答錯題目收錄至「錯題複習」，並支援考場內一鍵朗讀韓文題幹。
+                系統將自動把答錯題目收錄至「錯題複習」（含 AI 生成試題），並支援考場內一鍵朗讀韓文題幹。
               </span>
             </div>
           </div>

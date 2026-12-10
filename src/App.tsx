@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   buildQuizQuestions,
   QUESTION_MAP,
@@ -10,14 +10,20 @@ import {
   TopikLevel,
   TopikQuestion,
 } from './types/topik';
+import { generateTopikQuestionsWithGemini } from './utils/aiGenerator';
 import {
   addMistakeIds,
   clearExamHistory,
+  clearGeminiApiKey,
   loadBookmarkIds,
+  loadCustomQuestions,
   loadExamHistory,
+  loadGeminiApiKey,
   loadMistakeIds,
   removeMistakeId,
+  saveCustomQuestions,
   saveExamAttempt,
+  saveGeminiApiKey,
   toggleBookmarkId,
 } from './utils/storage';
 import { Header } from './components/Header';
@@ -34,6 +40,8 @@ export default function App() {
     category: 'ALL',
     questionCount: 10,
     mode: 'practice',
+    source: 'bank',
+    aiTopic: '',
   });
 
   // Active exam state
@@ -45,12 +53,29 @@ export default function App() {
   const [currentAttempt, setCurrentAttempt] = useState<ExamAttempt | null>(null);
   const [resultQuestions, setResultQuestions] = useState<TopikQuestion[]>([]);
 
-  // Persisted user study records
+  // Persisted user study records & BYOK AI state
   const [history, setHistory] = useState<ExamAttempt[]>(() => loadExamHistory());
   const [mistakeIds, setMistakeIds] = useState<string[]>(() => loadMistakeIds());
   const [bookmarkIds, setBookmarkIds] = useState<string[]>(() =>
     loadBookmarkIds()
   );
+  const [customQuestions, setCustomQuestions] = useState<TopikQuestion[]>(() =>
+    loadCustomQuestions()
+  );
+  const [geminiApiKey, setGeminiApiKey] = useState<string>(() =>
+    loadGeminiApiKey()
+  );
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const questionMap = useMemo<Record<string, TopikQuestion>>(() => {
+    if (customQuestions.length === 0) return QUESTION_MAP;
+    const customEntries = customQuestions.map((q) => [q.id, q] as const);
+    return {
+      ...QUESTION_MAP,
+      ...Object.fromEntries(customEntries),
+    };
+  }, [customQuestions]);
 
   // Timer ticks only during active exam
   useEffect(() => {
@@ -61,7 +86,37 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [view]);
 
-  const startExamWithConfig = (targetConfig: ExamConfig) => {
+  const startExamWithConfig = async (targetConfig: ExamConfig) => {
+    if (targetConfig.source === 'ai') {
+      if (isGenerating) return;
+      setAiError(null);
+      setIsGenerating(true);
+      try {
+        const generated = await generateTopikQuestionsWithGemini({
+          apiKey: geminiApiKey,
+          level: targetConfig.level,
+          category: targetConfig.category,
+          count: targetConfig.questionCount,
+          topic: targetConfig.aiTopic,
+        });
+        const updatedCustom = saveCustomQuestions(generated);
+        setCustomQuestions(updatedCustom);
+        setConfig(targetConfig);
+        setActiveQuestions(generated);
+        setAnswers({});
+        setElapsedSeconds(0);
+        setView('exam');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        setAiError(
+          err instanceof Error ? err.message : 'AI 出題失敗，請稍後再試。'
+        );
+      } finally {
+        setIsGenerating(false);
+      }
+      return;
+    }
+
     const selectedQuestions = buildQuizQuestions(
       targetConfig.level,
       targetConfig.category,
@@ -69,6 +124,7 @@ export default function App() {
     );
     if (selectedQuestions.length === 0) return;
 
+    setAiError(null);
     setConfig(targetConfig);
     setActiveQuestions(selectedQuestions);
     setAnswers({});
@@ -142,7 +198,7 @@ export default function App() {
 
   const handleInspectAttempt = (attempt: ExamAttempt) => {
     const resolved = attempt.questionIds
-      .map((id) => QUESTION_MAP[id])
+      .map((id) => questionMap[id])
       .filter((q): q is TopikQuestion => Boolean(q));
     if (resolved.length === 0) return;
 
@@ -181,7 +237,9 @@ export default function App() {
     view === 'exam'
       ? '交卷評分'
       : view === 'setup'
-      ? '立即開考'
+      ? isGenerating
+        ? 'AI 出題中...'
+        : '立即開考'
       : '返回設定測驗';
 
   const handleQuickStartFromGuide = (
@@ -192,6 +250,7 @@ export default function App() {
       category: 'ALL',
       questionCount: 10,
       mode: 'practice',
+      source: 'bank',
     };
     startExamWithConfig(nextConfig);
   };
@@ -214,11 +273,27 @@ export default function App() {
         {view === 'setup' && (
           <SetupView
             config={config}
-            onChangeConfig={setConfig}
+            onChangeConfig={(next) => {
+              setAiError(null);
+              setConfig(next);
+            }}
             onStartExam={() => startExamWithConfig(config)}
             history={history}
             onInspectAttempt={handleInspectAttempt}
             onClearHistory={handleClearHistory}
+            apiKey={geminiApiKey}
+            onChangeApiKey={(nextKey) => {
+              setAiError(null);
+              setGeminiApiKey(nextKey);
+              saveGeminiApiKey(nextKey);
+            }}
+            onClearApiKey={() => {
+              setAiError(null);
+              setGeminiApiKey('');
+              clearGeminiApiKey();
+            }}
+            isGenerating={isGenerating}
+            aiError={aiError}
           />
         )}
 
@@ -251,6 +326,7 @@ export default function App() {
           <MistakesView
             mistakeIds={mistakeIds}
             bookmarkIds={bookmarkIds}
+            questionMap={questionMap}
             onRemoveMistake={handleRemoveMistake}
             onToggleBookmark={handleToggleBookmark}
             onPracticeQuestions={startCustomQuestionSet}

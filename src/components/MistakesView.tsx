@@ -7,7 +7,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { CATEGORY_LABELS, QUESTION_MAP } from '../data/questions';
+import { CATEGORY_LABELS } from '../data/questions';
 import { TopikLevel, TopikQuestion } from '../types/topik';
 import { isSpeechSupported, speakKorean } from '../utils/speech';
 import { ExplanationCard } from './ExplanationCard';
@@ -15,6 +15,7 @@ import { ExplanationCard } from './ExplanationCard';
 interface MistakesViewProps {
   mistakeIds: string[];
   bookmarkIds: string[];
+  questionMap: Record<string, TopikQuestion>;
   onRemoveMistake: (id: string) => void;
   onToggleBookmark: (id: string) => void;
   onPracticeQuestions: (questions: TopikQuestion[]) => void;
@@ -26,6 +27,7 @@ type NotebookTab = 'mistakes' | 'bookmarks';
 export function MistakesView({
   mistakeIds,
   bookmarkIds,
+  questionMap,
   onRemoveMistake,
   onToggleBookmark,
   onPracticeQuestions,
@@ -37,7 +39,7 @@ export function MistakesView({
 
   const sourceIds = tab === 'mistakes' ? mistakeIds : bookmarkIds;
   const allItems = sourceIds
-    .map((id) => QUESTION_MAP[id])
+    .map((id) => questionMap[id])
     .filter((q): q is TopikQuestion => Boolean(q));
 
   const filteredItems = allItems.filter((q) =>
@@ -169,6 +171,11 @@ export function MistakesView({
                     <span>{CATEGORY_LABELS[q.category]}</span>
                     <span aria-hidden="true">·</span>
                     <span>{q.questionTypeLabel}</span>
+                    {q.id.startsWith('ai-') && (
+                      <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium border border-indigo-200/70">
+                        AI 出題
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
