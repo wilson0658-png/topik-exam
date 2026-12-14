@@ -1,6 +1,18 @@
 import { TOPIK1_QUESTIONS } from './questions_topik1';
+import { TOPIK1_QUESTIONS_P2 } from './questions_topik1_p2';
+import { TOPIK1_QUESTIONS_P3 } from './questions_topik1_p3';
 import { TOPIK2_MID_QUESTIONS } from './questions_topik2_mid';
+import { TOPIK2_MID_QUESTIONS_P2 } from './questions_topik2_mid_p2';
+import { TOPIK2_MID_QUESTIONS_P3 } from './questions_topik2_mid_p3';
+import { TOPIK2_MID_QUESTIONS_P4 } from './questions_topik2_mid_p4';
+import { TOPIK2_MID_QUESTIONS_P5 } from './questions_topik2_mid_p5';
+import { TOPIK2_MID_QUESTIONS_P6 } from './questions_topik2_mid_p6';
+import { TOPIK2_MID_QUESTIONS_P7 } from './questions_topik2_mid_p7';
 import { TOPIK2_HIGH_QUESTIONS } from './questions_topik2_high';
+import { TOPIK2_HIGH_QUESTIONS_P2 } from './questions_topik2_high_p2';
+import { TOPIK2_HIGH_QUESTIONS_P3 } from './questions_topik2_high_p3';
+import { TOPIK2_HIGH_QUESTIONS_P4 } from './questions_topik2_high_p4';
+import { TOPIK2_HIGH_QUESTIONS_P5 } from './questions_topik2_high_p5';
 import {
   QuestionCategory,
   QuestionReviewFilter,
@@ -10,8 +22,20 @@ import {
 
 export const ALL_QUESTIONS: TopikQuestion[] = [
   ...TOPIK1_QUESTIONS,
+  ...TOPIK1_QUESTIONS_P2,
+  ...TOPIK1_QUESTIONS_P3,
   ...TOPIK2_MID_QUESTIONS,
+  ...TOPIK2_MID_QUESTIONS_P2,
+  ...TOPIK2_MID_QUESTIONS_P3,
+  ...TOPIK2_MID_QUESTIONS_P4,
+  ...TOPIK2_MID_QUESTIONS_P5,
+  ...TOPIK2_MID_QUESTIONS_P6,
+  ...TOPIK2_MID_QUESTIONS_P7,
   ...TOPIK2_HIGH_QUESTIONS,
+  ...TOPIK2_HIGH_QUESTIONS_P2,
+  ...TOPIK2_HIGH_QUESTIONS_P3,
+  ...TOPIK2_HIGH_QUESTIONS_P4,
+  ...TOPIK2_HIGH_QUESTIONS_P5,
 ];
 
 export const QUESTION_MAP: Record<string, TopikQuestion> = Object.fromEntries(

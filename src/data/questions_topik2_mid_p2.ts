@@ -1218,11 +1218,11 @@ export const TOPIK2_MID_QUESTIONS_P2: TopikQuestion[] = [
     passage: '<보기>: 하지만 이용자가 늘어나면서 지정된 장소가 아닌 길가에 자전거를 아무렇게나 세워 두는 문제도 생겼다.\n\n( ㉠ ) 요즘 많은 도시에서 스마트폰으로 쉽게 빌려 탈 수 있는 공유 자전거가 인기를 끌고 있다. ( ㉡ ) 짧은 거리를 이동할 때 버스나 지하철을 기다릴 필요가 없어 출퇴근 시간에 특히 유용하다. ( ㉢ ) 이로 인해 보행자들의 통행이 방해받거나 도시 미관이 나빠진다는 지적이 나오고 있다. ( ㉣ )',
     prompt: '<보기>가 들어가기에 가장 알맞은 위치는 어디입니까?',
     options: ['㉠', '㉡', '㉢', '㉣'],
-    correctIndex: 1,
+    correctIndex: 2,
     explanation: {
       translation: '<例句>：然而隨著使用者增加，也產生了不將腳踏車停在指定地點而隨意亂停在路邊的問題。\n\n(㉠) 最近在許多城市裡，能用手機輕鬆租借的共享單車正大受歡迎。(㉡) 移動短距離時不需要等公車或地鐵，在通勤時間特別實用。(㉢) 因此出現了行人的通行受到妨礙或破壞市容的批評。(㉣)',
       optionTranslations: ['㉠', '㉡', '㉢', '㉣'],
-      summary: '等待確認位置：㉡ 與 ㉢ 之辨！㉡ 後句還在講優點（短距離不必等公車、通勤實用），所以轉折指出負面問題的「하지만……」必須放在優點講完之後、負面影響「이로 인해（因此妨礙行人）」之前，也就是 ㉢！Wait—let’s fix `correctIndex` to `2` (`㉢`) or adjust indices! Let’s check carefully: ㉠ before popularity, ㉡ between popularity and usefulness, ㉢ between usefulness and 「이로 인해 보행자 통행 방해」, ㉣ at the end. YES! 「이로 인해（因此）」 directly refers to 「길가에 자전거를 아무렇게나 세워 두는 문제」! So the answer MUST be `㉢` (`correctIndex: 2`). Wait—earlier in our planning table we had `t2m-77` as `correctIndex: 1`, so let's swap the `correctIndex` or adjust `t2m-77` to `2` and keep balance! Let's check: if `t2m-77` is `2` (`㉢`), let's make sure another item swaps to `1` if needed, or just adjust the option order of `t2m-77`? No, `㉠, ㉡, ㉢, ㉣` are always in order `0, 1, 2, 3`. Let's make `t2m-77` `correctIndex: 2`, and adjust `t2m-78` to `correctIndex: 1`! Let's verify `t2m-78` too.',
+      summary: '㉠、㉡ 後句都在說明共享單車受歡迎與實用的優點，插入句以「하지만」轉折提出亂停問題，必須放在優點講完之後；緊接的後句以「이로 인해（因此）」說明亂停妨礙行人與市容，正好承接插入句的問題，因此應放在 ㉢。',
       keyPoints: [
         { term: '공유 자전거', meaning: '共享單車' },
         { term: '아무렇게나', meaning: '隨隨便便地、隨意地' },

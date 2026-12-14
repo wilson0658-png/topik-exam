@@ -902,3 +902,4 @@ export const TOPIK2_MID_QUESTIONS_P4: TopikQuestion[] = [
       ],
     },
   },
+];
