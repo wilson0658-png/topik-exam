@@ -6,6 +6,8 @@ export type ExamMode = 'practice' | 'simulation';
 
 export type QuestionSource = 'bank' | 'ai';
 
+export type QuestionReviewFilter = 'all' | 'unseen' | 'attempted';
+
 export interface VocabOrGrammarItem {
   term: string;
   meaning: string;
@@ -44,6 +46,7 @@ export interface ExamConfig {
   mode: ExamMode;
   source?: QuestionSource;
   aiTopic?: string;
+  reviewFilter?: QuestionReviewFilter;
 }
 
 export interface ExamAttempt {

@@ -25,6 +25,7 @@ import {
   ExamConfig,
   ExamMode,
   QuestionCategory,
+  QuestionReviewFilter,
   QuestionSource,
   TopikLevel,
 } from '../types/topik';
@@ -41,10 +42,18 @@ interface SetupViewProps {
   onClearApiKey: () => void;
   isGenerating: boolean;
   aiError: string | null;
+  attemptedIds: string[];
+  onClearAttemptedIds: () => void;
 }
 
-const BANK_QUESTION_COUNTS = [5, 10, 15, 20];
+const BANK_QUESTION_COUNTS = [5, 10, 15, 20, 30];
 const AI_QUESTION_COUNTS = [3, 5, 8, 10];
+
+const REVIEW_FILTER_LABELS: Record<QuestionReviewFilter, string> = {
+  all: '全部隨機',
+  unseen: '只考新題目',
+  attempted: '複習考過的題目',
+};
 
 export function SetupView({
   config,
@@ -58,19 +67,58 @@ export function SetupView({
   onClearApiKey,
   isGenerating,
   aiError,
+  attemptedIds,
+  onClearAttemptedIds,
 }: SetupViewProps) {
   const [showKey, setShowKey] = useState(false);
 
   const source: QuestionSource = config.source ?? 'bank';
   const isAiMode = source === 'ai';
+  const reviewFilter: QuestionReviewFilter = config.reviewFilter ?? 'all';
 
-  const availablePool = getFilteredQuestions(config.level, config.category);
+  const totalMatchingCount = getFilteredQuestions(
+    config.level,
+    config.category,
+    'all',
+    attemptedIds
+  ).length;
+  const unseenCount = getFilteredQuestions(
+    config.level,
+    config.category,
+    'unseen',
+    attemptedIds
+  ).length;
+  const attemptedCount = getFilteredQuestions(
+    config.level,
+    config.category,
+    'attempted',
+    attemptedIds
+  ).length;
+
+  const availablePool = getFilteredQuestions(
+    config.level,
+    config.category,
+    reviewFilter,
+    attemptedIds
+  );
   const availableCount = availablePool.length;
   const effectiveCount = isAiMode
     ? config.questionCount
     : Math.min(config.questionCount, availableCount);
   const selectedLevelInfo =
     LEVEL_METADATA.find((l) => l.id === config.level) ?? LEVEL_METADATA[0];
+
+  const adjustCountForPool = (
+    currentCount: number,
+    poolSize: number
+  ): number => {
+    if (poolSize === 0) return currentCount;
+    if (poolSize >= currentCount) return currentCount;
+    const largestFitting = [...BANK_QUESTION_COUNTS]
+      .reverse()
+      .find((c) => c <= poolSize);
+    return largestFitting ?? poolSize;
+  };
 
   const handleSourceChange = (nextSource: QuestionSource) => {
     if (nextSource === source) return;
@@ -83,14 +131,19 @@ export function SetupView({
           : 5,
       });
     } else {
-      const poolSize = getFilteredQuestions(config.level, config.category).length;
-      const fallbackCount = BANK_QUESTION_COUNTS.includes(config.questionCount)
-        ? Math.min(config.questionCount, poolSize)
-        : Math.min(10, poolSize);
+      const poolSize = getFilteredQuestions(
+        config.level,
+        config.category,
+        reviewFilter,
+        attemptedIds
+      ).length;
+      const baseCount = BANK_QUESTION_COUNTS.includes(config.questionCount)
+        ? config.questionCount
+        : 10;
       onChangeConfig({
         ...config,
         source: 'bank',
-        questionCount: Math.max(5, fallbackCount),
+        questionCount: adjustCountForPool(baseCount, poolSize),
       });
     }
   };
@@ -100,11 +153,16 @@ export function SetupView({
       onChangeConfig({ ...config, level });
       return;
     }
-    const poolSize = getFilteredQuestions(level, config.category).length;
+    const poolSize = getFilteredQuestions(
+      level,
+      config.category,
+      reviewFilter,
+      attemptedIds
+    ).length;
     onChangeConfig({
       ...config,
       level,
-      questionCount: Math.min(config.questionCount, Math.max(5, poolSize)),
+      questionCount: adjustCountForPool(config.questionCount, poolSize),
     });
   };
 
@@ -113,12 +171,30 @@ export function SetupView({
       onChangeConfig({ ...config, category });
       return;
     }
-    const poolSize = getFilteredQuestions(config.level, category).length;
+    const poolSize = getFilteredQuestions(
+      config.level,
+      category,
+      reviewFilter,
+      attemptedIds
+    ).length;
     onChangeConfig({
       ...config,
       category,
-      questionCount:
-        poolSize < config.questionCount ? poolSize : config.questionCount,
+      questionCount: adjustCountForPool(config.questionCount, poolSize),
+    });
+  };
+
+  const handleReviewFilterChange = (nextFilter: QuestionReviewFilter) => {
+    const poolSize = getFilteredQuestions(
+      config.level,
+      config.category,
+      nextFilter,
+      attemptedIds
+    ).length;
+    onChangeConfig({
+      ...config,
+      reviewFilter: nextFilter,
+      questionCount: adjustCountForPool(config.questionCount, poolSize),
     });
   };
 
@@ -400,6 +476,90 @@ export function SetupView({
             </div>
           </section>
 
+          {/* Step 2.5: Unseen vs Attempted Filter (Bank Mode only) */}
+          {!isAiMode && (
+            <section className="space-y-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-base font-semibold text-slate-900">
+                  題目新舊篩選
+                </h2>
+                {attemptedIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={onClearAttemptedIds}
+                    className="text-xs text-slate-500 hover:text-rose-600 underline underline-offset-2 cursor-pointer"
+                  >
+                    重置已考紀錄（已累積 {attemptedIds.length} 題）
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                {(
+                  [
+                    {
+                      id: 'all',
+                      title: '全部隨機',
+                      count: totalMatchingCount,
+                      desc: '包含新題與已考過題目',
+                    },
+                    {
+                      id: 'unseen',
+                      title: '只考新題目',
+                      count: unseenCount,
+                      desc: '排除曾作答過的題目',
+                    },
+                    {
+                      id: 'attempted',
+                      title: '複習考過的題目',
+                      count: attemptedCount,
+                      desc: '重溫過去曾作答的題目',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const active = reviewFilter === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleReviewFilterChange(item.id)}
+                      className={`text-left px-3.5 py-3 rounded-xl border transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
+                        active
+                          ? 'bg-white border-[#1E3A8A] ring-1 ring-[#1E3A8A] shadow-sm'
+                          : 'bg-white border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span
+                          className={`text-sm font-bold ${
+                            active ? 'text-[#1E3A8A]' : 'text-slate-900'
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+                        <span className="text-xs font-medium text-slate-500 tabular-nums">
+                          {item.count} 題
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-500">{item.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {reviewFilter === 'unseen' && unseenCount === 0 && (
+                <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2">
+                  此條件下的題目您已全部考過一次！可切換至「複習考過的題目」、「全部隨機」，或點右上角「重置已考紀錄」。
+                </p>
+              )}
+              {reviewFilter === 'attempted' && attemptedCount === 0 && (
+                <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200/80 rounded-lg px-3 py-2">
+                  此條件下尚未有任何考過的題目紀錄，請先選擇「只考新題目」或「全部隨機」完成測驗後再來複習。
+                </p>
+              )}
+            </section>
+          )}
+
           {/* Step 3: Question Count */}
           <section className="space-y-3">
             <div className="flex items-baseline justify-between">
@@ -409,13 +569,17 @@ export function SetupView({
               <span className="text-xs text-slate-500 tabular-nums">
                 {isAiMode
                   ? '建議單次 3–5 題（生成速度最快）'
-                  : `目前條件可用題數：${availableCount} 題`}
+                  : `目前篩選可用題數：${availableCount} 題`}
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2.5">
+            <div
+              className={`grid gap-2.5 ${
+                isAiMode ? 'grid-cols-4' : 'grid-cols-5'
+              }`}
+            >
               {countOptions.map((cnt) => {
                 const isEnough = isAiMode ? true : availableCount >= cnt;
-                const active = config.questionCount === cnt;
+                const active = effectiveCount === cnt && availableCount > 0;
                 return (
                   <button
                     key={cnt}
@@ -424,7 +588,7 @@ export function SetupView({
                       onChangeConfig({ ...config, questionCount: cnt })
                     }
                     disabled={!isEnough}
-                    className={`py-3 px-3 rounded-lg border text-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
+                    className={`py-3 px-2 rounded-lg border text-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
                       active
                         ? 'bg-[#1E3A8A] text-white border-[#1E3A8A] font-semibold'
                         : 'bg-white text-slate-800 border-slate-200 hover:border-slate-300 font-medium'
@@ -436,10 +600,10 @@ export function SetupView({
                 );
               })}
             </div>
-            {!isAiMode && availableCount < 10 && availableCount > 0 && (
+            {!isAiMode && availableCount > 0 && availableCount < 5 && (
               <p className="text-xs text-slate-500">
-                提示：單一細項題型題數較少，系統將自動抽取該篩選條件下所有可用試題（共{' '}
-                {availableCount} 題），或選擇「全部題型」進行 10–20 題完整練習。
+                提示：目前條件下僅有 {availableCount} 題可用，系統將直接抽取全部{' '}
+                {availableCount} 題進行測驗。
               </p>
             )}
           </section>
@@ -533,6 +697,14 @@ export function SetupView({
                   {CATEGORY_LABELS[config.category]}
                 </dd>
               </div>
+              {!isAiMode && (
+                <div className="py-3 flex items-center justify-between gap-4">
+                  <dt className="text-slate-500">新舊題篩選</dt>
+                  <dd className="font-semibold text-slate-900">
+                    {REVIEW_FILTER_LABELS[reviewFilter]}
+                  </dd>
+                </div>
+              )}
               <div className="py-3 flex items-center justify-between gap-4">
                 <dt className="text-slate-500">出題數量</dt>
                 <dd className="font-semibold text-slate-900 tabular-nums">

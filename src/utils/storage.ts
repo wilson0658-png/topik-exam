@@ -6,6 +6,7 @@ const STORAGE_KEYS = {
   BOOKMARKS: 'topik_bookmark_ids_v1',
   GEMINI_API_KEY: 'topik_gemini_api_key_v1',
   CUSTOM_QUESTIONS: 'topik_custom_questions_v1',
+  ATTEMPTED_IDS: 'topik_attempted_ids_v1',
 };
 
 export function loadExamHistory(): ExamAttempt[] {
@@ -149,4 +150,49 @@ export function saveCustomQuestions(
     // Ignore storage quota errors
   }
   return merged;
+}
+
+export function loadAttemptedIds(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ATTEMPTED_IDS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    }
+    // Backfill from existing exam history for returning users
+    const history = loadExamHistory();
+    if (history.length === 0) return [];
+    const seen = new Set<string>();
+    history.forEach((attempt) => {
+      Object.keys(attempt.answers || {}).forEach((qId) => seen.add(qId));
+    });
+    const backfilled = Array.from(seen);
+    if (backfilled.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.ATTEMPTED_IDS, JSON.stringify(backfilled));
+    }
+    return backfilled;
+  } catch {
+    return [];
+  }
+}
+
+export function addAttemptedIds(ids: string[]): string[] {
+  if (ids.length === 0) return loadAttemptedIds();
+  const current = new Set(loadAttemptedIds());
+  ids.forEach((id) => current.add(id));
+  const updated = Array.from(current);
+  try {
+    localStorage.setItem(STORAGE_KEYS.ATTEMPTED_IDS, JSON.stringify(updated));
+  } catch {
+    // Ignore
+  }
+  return updated;
+}
+
+export function clearAttemptedIds(): void {
+  try {
+    localStorage.setItem(STORAGE_KEYS.ATTEMPTED_IDS, JSON.stringify([]));
+  } catch {
+    // Ignore
+  }
 }

@@ -1,7 +1,12 @@
 import { TOPIK1_QUESTIONS } from './questions_topik1';
 import { TOPIK2_MID_QUESTIONS } from './questions_topik2_mid';
 import { TOPIK2_HIGH_QUESTIONS } from './questions_topik2_high';
-import { QuestionCategory, TopikLevel, TopikQuestion } from '../types/topik';
+import {
+  QuestionCategory,
+  QuestionReviewFilter,
+  TopikLevel,
+  TopikQuestion,
+} from '../types/topik';
 
 export const ALL_QUESTIONS: TopikQuestion[] = [
   ...TOPIK1_QUESTIONS,
@@ -66,21 +71,33 @@ export const CATEGORY_LABELS: Record<QuestionCategory | 'ALL', string> = {
 
 export function getFilteredQuestions(
   level: TopikLevel,
-  category: QuestionCategory | 'ALL'
+  category: QuestionCategory | 'ALL',
+  reviewFilter: QuestionReviewFilter = 'all',
+  attemptedIds: string[] = []
 ): TopikQuestion[] {
+  const attemptedSet =
+    reviewFilter === 'all' ? null : new Set(attemptedIds);
+
   return ALL_QUESTIONS.filter((q) => {
     const levelMatch = level === 'MIXED' ? true : q.level === level;
     const catMatch = category === 'ALL' ? true : q.category === category;
-    return levelMatch && catMatch;
+    if (!levelMatch || !catMatch) return false;
+    if (!attemptedSet) return true;
+    const isAttempted = attemptedSet.has(q.id);
+    return reviewFilter === 'attempted' ? isAttempted : !isAttempted;
   });
 }
 
 export function buildQuizQuestions(
   level: TopikLevel,
   category: QuestionCategory | 'ALL',
-  count: number
+  count: number,
+  reviewFilter: QuestionReviewFilter = 'all',
+  attemptedIds: string[] = []
 ): TopikQuestion[] {
-  const pool = [...getFilteredQuestions(level, category)];
+  const pool = [
+    ...getFilteredQuestions(level, category, reviewFilter, attemptedIds),
+  ];
   // Fisher-Yates shuffle
   for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

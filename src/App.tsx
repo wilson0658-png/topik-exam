@@ -12,9 +12,12 @@ import {
 } from './types/topik';
 import { generateTopikQuestionsWithGemini } from './utils/aiGenerator';
 import {
+  addAttemptedIds,
   addMistakeIds,
+  clearAttemptedIds,
   clearExamHistory,
   clearGeminiApiKey,
+  loadAttemptedIds,
   loadBookmarkIds,
   loadCustomQuestions,
   loadExamHistory,
@@ -42,6 +45,7 @@ export default function App() {
     mode: 'practice',
     source: 'bank',
     aiTopic: '',
+    reviewFilter: 'all',
   });
 
   // Active exam state
@@ -58,6 +62,9 @@ export default function App() {
   const [mistakeIds, setMistakeIds] = useState<string[]>(() => loadMistakeIds());
   const [bookmarkIds, setBookmarkIds] = useState<string[]>(() =>
     loadBookmarkIds()
+  );
+  const [attemptedIds, setAttemptedIds] = useState<string[]>(() =>
+    loadAttemptedIds()
   );
   const [customQuestions, setCustomQuestions] = useState<TopikQuestion[]>(() =>
     loadCustomQuestions()
@@ -120,7 +127,9 @@ export default function App() {
     const selectedQuestions = buildQuizQuestions(
       targetConfig.level,
       targetConfig.category,
-      targetConfig.questionCount
+      targetConfig.questionCount,
+      targetConfig.reviewFilter ?? 'all',
+      attemptedIds
     );
     if (selectedQuestions.length === 0) return;
 
@@ -185,6 +194,14 @@ export default function App() {
     const updatedHistory = saveExamAttempt(attempt);
     setHistory(updatedHistory);
 
+    const answeredIds = activeQuestions
+      .filter((q) => typeof answers[q.id] === 'number')
+      .map((q) => q.id);
+    if (answeredIds.length > 0) {
+      const updatedAttempted = addAttemptedIds(answeredIds);
+      setAttemptedIds(updatedAttempted);
+    }
+
     if (wrongIds.length > 0) {
       const updatedMistakes = addMistakeIds(wrongIds);
       setMistakeIds(updatedMistakes);
@@ -221,6 +238,11 @@ export default function App() {
   const handleClearHistory = () => {
     clearExamHistory();
     setHistory([]);
+  };
+
+  const handleClearAttemptedIds = () => {
+    clearAttemptedIds();
+    setAttemptedIds([]);
   };
 
   const handleHeaderPrimaryAction = () => {
@@ -294,6 +316,8 @@ export default function App() {
             }}
             isGenerating={isGenerating}
             aiError={aiError}
+            attemptedIds={attemptedIds}
+            onClearAttemptedIds={handleClearAttemptedIds}
           />
         )}
 
