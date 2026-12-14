@@ -7,6 +7,7 @@ interface HeaderProps {
   primaryActionLabel: string;
   isExamActive: boolean;
   mistakeCount: number;
+  primaryActionDisabled?: boolean;
 }
 
 export function Header({
@@ -16,6 +17,7 @@ export function Header({
   primaryActionLabel,
   isExamActive,
   mistakeCount,
+  primaryActionDisabled = false,
 }: HeaderProps) {
   const navItems: { view: AppView; label: string }[] = [
     { view: 'setup', label: '測驗設定' },
@@ -32,7 +34,7 @@ export function Header({
         <button
           type="button"
           onClick={() => onNavigate('setup')}
-          className="text-lg font-bold tracking-tight text-slate-900 hover:text-[#1E3A8A] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A]"
+          className="text-lg font-bold tracking-tight text-slate-900 hover:text-[#1E3A8A] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1E3A8A] rounded"
         >
           TOPIK 模擬考場
         </button>
@@ -45,7 +47,7 @@ export function Header({
                 key={item.view}
                 type="button"
                 onClick={() => onNavigate(item.view)}
-                className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E3A8A] ${
+                className={`py-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer border-b-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1E3A8A] rounded ${
                   active
                     ? 'text-[#1E3A8A] border-[#1E3A8A]'
                     : 'text-slate-600 border-transparent hover:text-slate-900 hover:border-slate-300'
@@ -61,7 +63,8 @@ export function Header({
           <button
             type="button"
             onClick={onPrimaryAction}
-            className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E3A8A] ${
+            disabled={primaryActionDisabled}
+            className={`px-4 py-2 text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1E3A8A] ${
               isExamActive
                 ? 'bg-[#1E3A8A] text-white hover:bg-[#1E40AF]'
                 : 'bg-slate-900 text-white hover:bg-slate-800'

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   buildQuizQuestions,
+  getFilteredQuestions,
   QUESTION_MAP,
 } from './data/questions';
 import {
@@ -255,6 +256,16 @@ export default function App() {
     }
   };
 
+  const setupCanStart =
+    config.source === 'ai'
+      ? geminiApiKey.trim().length > 0 && !isGenerating
+      : getFilteredQuestions(
+          config.level,
+          config.category,
+          config.reviewFilter ?? 'all',
+          attemptedIds
+        ).length > 0;
+
   const primaryActionLabel =
     view === 'exam'
       ? '交卷評分'
@@ -289,6 +300,7 @@ export default function App() {
         primaryActionLabel={primaryActionLabel}
         isExamActive={view === 'exam'}
         mistakeCount={mistakeIds.length}
+        primaryActionDisabled={view === 'setup' && !setupCanStart}
       />
 
       <div className="flex-1">
@@ -364,7 +376,7 @@ export default function App() {
       </div>
 
       <footer className="border-t border-slate-200 bg-white mt-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-4 text-[13px] text-slate-600">
           <span>TOPIK 韓檢模擬考場 · 支援 TOPIK I (1–2 級) 與 TOPIK II (3–6 級)</span>
           <span>作答紀錄與錯題筆記儲存於本機瀏覽器</span>
         </div>
