@@ -265,13 +265,13 @@ export const TOPIK2_MID_QUESTIONS_P7: TopikQuestion[] = [
     id: 't2m-271', level: 'TOPIK_2_MID', gradeLabel: '3級', category: 'vocab_grammar',
     questionTypeLabel: '擔心預防語法', instruction: '다음 (   )에 들어갈 가장 알맞은 것을 고르십시오.',
     prompt: '아이가 넘어져 다칠까 (   ) 놀이터 바닥에 부드러운 매트를 깔았다.',
-    options: ['봐서', '봐', '본 척', '본 김에'], correctIndex: 1,
+    options: ['봐야', '봐', '본 척', '본 김에'], correctIndex: 1,
     explanation: {
       translation: '擔心孩子跌倒受傷，在遊樂場地面鋪了柔軟的墊子。',
-      optionTranslations: ['看了之後', '擔心會……（-ㄹ까 봐）', '假裝看過', '趁看時順便'],
-      summary: '「-(으)ㄹ까 봐」表示擔心某事發生，因此採取預防行動。',
+      optionTranslations: ['必須看（-아/어야）', '擔心會……（-ㄹ까 봐）', '假裝看過', '趁看時順便'],
+      summary: '「-(으)ㄹ까 봐」表示擔心某事發生，因此採取預防行動。注意「-ㄹ까 봐서」口語也通，但 TOPIK 標準形是「-ㄹ까 봐」，本題只放標準形。',
       keyPoints: [{ term: '-(으)ㄹ까 봐', meaning: '擔心會……；怕……' }, { term: '매트를 깔다', meaning: '鋪墊子' }],
-      distractorNotes: ['「봐서」表看過之後判斷，不能接在「-ㄹ까」後表擔心。', '正解：「다칠까 봐」表達鋪墊子的預防原因。', '「본 척」表假裝看過，形式與語意不合。', '「본 김에」表順便，不能說明擔心。'],
+      distractorNotes: ['「봐야」表必須看，不能接在「-ㄹ까」後表擔心。', '正解：「다칠까 봐」表達鋪墊子的預防原因。', '「본 척」表假裝看過，形式與語意不合。', '「본 김에」表順便，不能說明擔心。'],
     },
   },
   {
