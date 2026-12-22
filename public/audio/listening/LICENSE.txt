@@ -1,0 +1,4 @@
+Audio: KSS Dataset by Kyubyong Park (2018), CC BY-NC-SA 4.0
+https://huggingface.co/datasets/Bingsu/KSS_Dataset
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+Non-commercial use only. Clips are unmodified single utterances.
