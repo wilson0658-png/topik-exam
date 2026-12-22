@@ -21,10 +21,19 @@ for (const f of files) {
   }
 }
 
+async function fetchWithRetry(url, tries = 4) {
+  for (let i = 1; ; i++) {
+    const res = await fetch(url);
+    if (res.ok) return res;
+    if (i >= tries) throw new Error(`${url}: HTTP ${res.status}`);
+    await new Promise((r) => setTimeout(r, 3000 * i));
+  }
+}
+
 await mkdir(outDir, { recursive: true });
+let saved = 0;
 for (const j of jobs) {
-  const res = await fetch(`${API}&offset=${j.row}&length=1`);
-  if (!res.ok) throw new Error(`row ${j.row}: HTTP ${res.status}`);
+  const res = await fetchWithRetry(`${API}&offset=${j.row}&length=1`);
   const data = await res.json();
   const r = data.rows[0].row;
   const script = (r.original_script ?? '').trim();
@@ -33,8 +42,9 @@ for (const j of jobs) {
     continue;
   }
   const url = r.audio[0].src;
-  const wav = Buffer.from(await (await fetch(url)).arrayBuffer());
+  const wav = Buffer.from(await (await fetchWithRetry(url)).arrayBuffer());
   await writeFile(`${outDir}/${j.name}`, wav);
+  saved++;
   console.log(`✓ ${j.name}  (KSS row ${j.row}, ${(wav.length / 1024).toFixed(0)} KB)`);
 }
 await writeFile(`${outDir}/LICENSE.txt`,
@@ -42,4 +52,5 @@ await writeFile(`${outDir}/LICENSE.txt`,
   'https://huggingface.co/datasets/Bingsu/KSS_Dataset\n' +
   'https://creativecommons.org/licenses/by-nc-sa/4.0/\n' +
   'Non-commercial use only. Clips are unmodified single utterances.\n');
-console.log(`完成：${jobs.length} 段`);
+console.log(`完成：${saved}/${jobs.length} 段`);
+if (saved !== jobs.length) process.exitCode = 1;

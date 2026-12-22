@@ -1,0 +1,59 @@
+# 從 OpenSLR 官方下載 Zeroth-Korean（CC BY 4.0），只解出測試集，
+# 把逐字稿等文字檔放到 zeroth-transcripts 分支，供挑選 6級新聞聽力題。
+# 完整壓縮檔約 10 GB，只在下載時串流解壓，不存整包。
+name: Zeroth test transcripts
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/zeroth-test-transcripts.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Stream archive and extract test set
+        run: |
+          set -euo pipefail
+          mkdir -p z && cd z
+          URL=https://openslr.trmal.net/resources/40/zeroth_korean.tar.gz
+          curl -fsSL --retry 3 "$URL" \
+            | tee >(tar -tz > ../listing.txt) \
+            | tar -xz --wildcards --no-anchored '*test*' '*AUDIO_INFO*' '*README*' || true
+          sleep 5
+          cd ..
+          echo "Files in archive: $(wc -l < listing.txt)"
+          find z -type f | head -50
+      - name: Collect text files
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          find z -type f ! -iname '*.flac' ! -iname '*.wav' -size -5M -print0 \
+            | while IFS= read -r -d '' f; do
+                dest="out/${f#z/}"; mkdir -p "$(dirname "$dest")"; cp "$f" "$dest"
+              done
+          awk -F/ '{print $1"/"$2}' listing.txt | sort | uniq -c > out/ARCHIVE_DIRS.txt
+          find z -type f \( -iname '*.flac' -o -iname '*.wav' \) | sed 's#^z/##' | sort > out/TEST_AUDIO_FILES.txt
+          cat > out/SOURCE.md <<'MD'
+          Zeroth-Korean (OpenSLR SLR40), https://www.openslr.org/40
+          License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+          Creators: Lucas Jo (Atlas Guide Inc.), Wonkyum Lee (Gridspace Inc.)
+          This branch holds only the test-set text files, extracted unmodified.
+          MD
+          du -sh out; find out -type f | wc -l
+      - name: Push to zeroth-transcripts branch
+        run: |
+          set -euo pipefail
+          cd out
+          git init -q -b zeroth-transcripts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Zeroth-Korean test-set transcripts (CC BY 4.0)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" zeroth-transcripts
