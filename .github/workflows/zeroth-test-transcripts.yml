@@ -16,13 +16,14 @@ permissions:
 jobs:
   extract:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - name: Stream archive and extract test set
         run: |
           set -euo pipefail
           mkdir -p z && cd z
-          URL=https://openslr.trmal.net/resources/40/zeroth_korean.tar.gz
+          # OpenSLR 頁面列出的外部鏡像（Google Cloud Storage）
+          URL=https://storage.googleapis.com/zeroth_project/zeroth_korean.tar.gz
           curl -fsSL --retry 3 "$URL" \
             | tee >(tar -tz > ../listing.txt) \
             | tar -xz --wildcards --no-anchored '*test*' '*AUDIO_INFO*' '*README*' || true
