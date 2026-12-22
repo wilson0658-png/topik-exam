@@ -1,4 +1,4 @@
-import { CheckCircle2, XCircle, BookOpen, Languages, Lightbulb } from 'lucide-react';
+import { CheckCircle2, XCircle, BookOpen, Languages, Lightbulb, Headphones } from 'lucide-react';
 import { TopikQuestion } from '../types/topik';
 
 interface ExplanationCardProps {
@@ -43,6 +43,30 @@ export function ExplanationCard({ question, selectedIndex }: ExplanationCardProp
           {question.gradeLabel} · {question.questionTypeLabel}
         </span>
       </div>
+
+      {/* Listening transcript */}
+      {question.audio && (
+        <div className="space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 tracking-wide">
+            <Headphones className="w-3.5 h-3.5 text-[#1E3A8A]" />
+            <span>音檔原文</span>
+          </div>
+          <p className="font-korean text-[15px] leading-8 text-slate-900 whitespace-pre-line bg-slate-50 p-4 rounded-lg border border-slate-200/80">
+            {question.audio.transcript.split(' / ').join('\n')}
+          </p>
+          <p className="text-[11px] text-slate-500">
+            音源：
+            <a
+              href="https://huggingface.co/datasets/Bingsu/KSS_Dataset"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline hover:text-slate-700"
+            >
+              {question.audio.credit}
+            </a>
+          </p>
+        </div>
+      )}
 
       {/* Translation */}
       <div className="space-y-2">

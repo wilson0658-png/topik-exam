@@ -184,7 +184,13 @@ export function SetupView({
           ? `AI 出題每次最多 10 題，已自動調整為 ${nextCount} 題。`
           : null
       );
-      onChangeConfig({ ...config, source: 'ai', questionCount: nextCount });
+      onChangeConfig({
+        ...config,
+        source: 'ai',
+        questionCount: nextCount,
+        // AI 出題沒有真人音檔，聽力題型改回全部題型
+        category: config.category === 'listening' ? 'ALL' : config.category,
+      });
     } else {
       const poolSize = getFilteredQuestions(
         config.level,
@@ -509,7 +515,7 @@ export function SetupView({
             <h2 className="text-base font-semibold text-slate-900">
               03. 測驗題型範圍
             </h2>
-            <div role="group" aria-label="測驗題型範圍" className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div role="group" aria-label="測驗題型範圍" className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               {(Object.keys(CATEGORY_LABELS) as (QuestionCategory | 'ALL')[]).map(
                 (cat) => {
                   const active = config.category === cat;
@@ -520,11 +526,11 @@ export function SetupView({
                       type="button"
                       aria-pressed={active}
                       onClick={() => handleCategoryChange(cat)}
-                      disabled={!isAiMode && count === 0}
+                      disabled={isAiMode ? cat === 'listening' : count === 0}
                       className={`px-3 py-2.5 rounded-lg border text-sm font-medium transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING} ${
                         active
                           ? 'bg-[#1E3A8A] text-white border-[#1E3A8A]'
-                          : count === 0 && !isAiMode
+                          : (isAiMode ? cat === 'listening' : count === 0)
                             ? 'bg-slate-50 text-slate-500 border-slate-200'
                             : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:text-slate-900'
                       }`}

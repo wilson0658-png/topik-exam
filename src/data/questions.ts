@@ -13,6 +13,8 @@ import { TOPIK2_HIGH_QUESTIONS_P2 } from './questions_topik2_high_p2';
 import { TOPIK2_HIGH_QUESTIONS_P3 } from './questions_topik2_high_p3';
 import { TOPIK2_HIGH_QUESTIONS_P4 } from './questions_topik2_high_p4';
 import { TOPIK2_HIGH_QUESTIONS_P5 } from './questions_topik2_high_p5';
+import { LISTENING_TOPIK1_QUESTIONS } from './questions_listening_topik1';
+import { LISTENING_TOPIK2_QUESTIONS } from './questions_listening_topik2';
 import {
   QuestionCategory,
   QuestionReviewFilter,
@@ -36,6 +38,8 @@ export const ALL_QUESTIONS: TopikQuestion[] = [
   ...TOPIK2_HIGH_QUESTIONS_P3,
   ...TOPIK2_HIGH_QUESTIONS_P4,
   ...TOPIK2_HIGH_QUESTIONS_P5,
+  ...LISTENING_TOPIK1_QUESTIONS,
+  ...LISTENING_TOPIK2_QUESTIONS,
 ];
 
 export const QUESTION_MAP: Record<string, TopikQuestion> = Object.fromEntries(
@@ -91,6 +95,7 @@ export const CATEGORY_LABELS: Record<QuestionCategory | 'ALL', string> = {
   vocab_grammar: '詞彙與語法',
   reading: '閱讀理解',
   dialogue: '對話情境',
+  listening: '聽力（真人音檔）',
 };
 
 export function getFilteredQuestions(

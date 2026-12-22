@@ -1,6 +1,6 @@
 export type TopikLevel = 'TOPIK_1' | 'TOPIK_2_MID' | 'TOPIK_2_HIGH' | 'MIXED';
 
-export type QuestionCategory = 'vocab_grammar' | 'reading' | 'dialogue';
+export type QuestionCategory = 'vocab_grammar' | 'reading' | 'dialogue' | 'listening';
 
 export type ExamMode = 'practice' | 'simulation';
 
@@ -19,6 +19,13 @@ export interface OptionAnalysis {
   analysis: string;
 }
 
+export interface ListeningAudio {
+  src: string[]; // 依序播放的音檔，路徑相對於 public/（例：audio/listening/l1-01.wav）
+  transcript: string; // 音檔原文，作答後才顯示
+  kssRow: number[]; // 每段音檔在 KSS Dataset 的列號
+  credit: string; // 音源出處與授權
+}
+
 export interface TopikQuestion {
   id: string;
   level: Exclude<TopikLevel, 'MIXED'>;
@@ -30,6 +37,7 @@ export interface TopikQuestion {
   prompt: string; // Question stem in Korean
   options: [string, string, string, string];
   correctIndex: number; // 0-3
+  audio?: ListeningAudio; // 聽力題才有
   explanation: {
     translation: string; // Chinese translation of passage & prompt
     optionTranslations: [string, string, string, string];

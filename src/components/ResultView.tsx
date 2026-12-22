@@ -68,7 +68,7 @@ export function ResultView({
   });
 
   // Category accuracy breakdown
-  const categories: QuestionCategory[] = ['vocab_grammar', 'reading', 'dialogue'];
+  const categories: QuestionCategory[] = ['vocab_grammar', 'reading', 'dialogue', 'listening'];
   const categoryStats = categories
     .map((cat) => {
       const items = questions.filter((q) => q.category === cat);

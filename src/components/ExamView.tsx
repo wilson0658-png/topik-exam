@@ -13,6 +13,7 @@ import { CATEGORY_LABELS } from '../data/questions';
 import { ExamConfig, TopikQuestion } from '../types/topik';
 import { isSpeechSupported, speakKorean, stopKoreanSpeech } from '../utils/speech';
 import { ExplanationCard } from './ExplanationCard';
+import { ListeningPlayer } from './ListeningPlayer';
 
 interface ExamViewProps {
   questions: TopikQuestion[];
@@ -140,7 +141,7 @@ export function ExamView({
             </div>
 
             <div className="flex items-center gap-2">
-              {speechAvailable && (
+              {speechAvailable && !currentQuestion.audio && (
                 <button
                   type="button"
                   onClick={handleSpeakQuestion}
@@ -185,6 +186,11 @@ export function ExamView({
           <p className="font-korean text-sm font-medium text-slate-600">
             ※ {currentQuestion.instruction}
           </p>
+
+          {/* Listening Audio (real human recording) */}
+          {currentQuestion.audio && (
+            <ListeningPlayer key={currentQuestion.id} audio={currentQuestion.audio} />
+          )}
 
           {/* Optional Passage Box */}
           {currentQuestion.passage && (

@@ -28,6 +28,8 @@ const CATEGORY_PROMPT_DESC: Record<QuestionCategory | 'ALL', string> = {
   vocab_grammar: '全部皆為詞彙與語法題（category 必須為 vocab_grammar），含填空、近義替換或語法辨析。',
   reading: '全部皆為閱讀理解題（category 必須為 reading），每題皆須提供自然完整的韓文短文 passage。',
   dialogue: '全部皆為對話情境題（category 必須為 dialogue），呈現 가/나 或真實角色對話情境。',
+  // 聽力題需要真人音檔，AI 出題不支援；介面上 AI 模式會停用此選項。
+  listening: '全部皆為對話情境題（category 必須為 dialogue），呈現 가/나 或真實角色對話情境。',
 };
 
 const RESPONSE_SCHEMA = {
