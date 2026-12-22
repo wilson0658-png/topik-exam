@@ -23,5 +23,25 @@ export const audio = (
     transcript,
     kssRow: rows,
     credit: KSS_CREDIT,
+    sourceUrl: 'https://huggingface.co/datasets/Bingsu/KSS_Dataset',
   };
 };
+
+// Zeroth-Korean（OpenSLR SLR40），Lucas Jo、Wonkyum Lee，CC BY 4.0
+//   https://www.openslr.org/40 ，新聞與說明文朗讀，多位真人錄音。
+// 音檔由 .github/workflows/zeroth-test-transcripts.yml 依 scripts/zeroth-clips.txt 提交。
+export const ZEROTH_CREDIT =
+  'Zeroth-Korean (OpenSLR SLR40) © Lucas Jo, Wonkyum Lee, CC BY 4.0';
+
+export const zerothAudio = (
+  name: string,
+  uttId: string,
+  transcript: string
+): ListeningAudio => ({
+  src: [`audio/listening/${name}.flac`],
+  transcript,
+  kssRow: [],
+  sourceIds: [uttId],
+  credit: ZEROTH_CREDIT,
+  sourceUrl: 'https://www.openslr.org/40',
+});

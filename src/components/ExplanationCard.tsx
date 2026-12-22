@@ -57,7 +57,7 @@ export function ExplanationCard({ question, selectedIndex }: ExplanationCardProp
           <p className="text-[11px] text-slate-500">
             音源：
             <a
-              href="https://huggingface.co/datasets/Bingsu/KSS_Dataset"
+              href={question.audio.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="underline hover:text-slate-700"

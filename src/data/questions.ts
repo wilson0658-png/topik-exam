@@ -15,6 +15,7 @@ import { TOPIK2_HIGH_QUESTIONS_P4 } from './questions_topik2_high_p4';
 import { TOPIK2_HIGH_QUESTIONS_P5 } from './questions_topik2_high_p5';
 import { LISTENING_TOPIK1_QUESTIONS } from './questions_listening_topik1';
 import { LISTENING_TOPIK2_QUESTIONS } from './questions_listening_topik2';
+import { LISTENING_TOPIK2_HIGH_QUESTIONS } from './questions_listening_topik2_high';
 import {
   QuestionCategory,
   QuestionReviewFilter,
@@ -40,6 +41,7 @@ export const ALL_QUESTIONS: TopikQuestion[] = [
   ...TOPIK2_HIGH_QUESTIONS_P5,
   ...LISTENING_TOPIK1_QUESTIONS,
   ...LISTENING_TOPIK2_QUESTIONS,
+  ...LISTENING_TOPIK2_HIGH_QUESTIONS,
 ];
 
 export const QUESTION_MAP: Record<string, TopikQuestion> = Object.fromEntries(

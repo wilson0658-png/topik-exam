@@ -22,8 +22,10 @@ export interface OptionAnalysis {
 export interface ListeningAudio {
   src: string[]; // 依序播放的音檔，路徑相對於 public/（例：audio/listening/l1-01.wav）
   transcript: string; // 音檔原文，作答後才顯示
-  kssRow: number[]; // 每段音檔在 KSS Dataset 的列號
+  kssRow: number[]; // 每段音檔在 KSS Dataset 的列號（其他音源為空陣列）
+  sourceIds?: string[]; // 其他音源的句子編號（例：Zeroth 的 utterance id）
   credit: string; // 音源出處與授權
+  sourceUrl: string; // 音源頁面
 }
 
 export interface TopikQuestion {

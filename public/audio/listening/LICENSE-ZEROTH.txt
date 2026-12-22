@@ -1,0 +1,5 @@
+Audio files l3-*.flac: Zeroth-Korean (OpenSLR SLR40)
+by Lucas Jo (Atlas Guide Inc.) and Wonkyum Lee (Gridspace Inc.)
+https://www.openslr.org/40
+License: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Clips are unmodified test-set utterances.
